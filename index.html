@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pop the Correct Balloon - Spelling Bee</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
+    }
+/* ⭐ LOGO — added */
+    .page-logo {
+      position: fixed;
+      top: 80px;
+      right: 80px;
+      width: 200px;
+      height: auto;
+      z-index: 999;
+    }
+    .game-container {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      padding: 15px 20px;
+      text-align: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .title {
+      font-size: 32px;
+      color: #333;
+      margin: 0;
+      text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+    }
+
+    .bee-score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .bee-mascot {
+      width: 60px;
+      height: 60px;
+      animation: buzz 2s ease-in-out infinite;
+    }
+
+    @keyframes buzz {
+      0%, 100% {
+        transform: translate(0, 0);
+      }
+      25% {
+        transform: translate(8px, -8px);
+      }
+      75% {
+        transform: translate(-8px, 8px);
+      }
+    }
+
+    .score-area {
+      background: white;
+      padding: 10px 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .instruction-area {
+      background: white;
+      margin: 15px 40px;
+      padding: 20px 30px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 9;
+      flex-shrink: 0;
+    }
+
+    .instruction-text {
+      font-size: 24px;
+      color: #333;
+      font-weight: bold;
+    }
+
+    .target-image {
+      width: 80px;
+      height: 80px;
+      background: #FFF9E6;
+      border: 4px solid #FFD700;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      font-size: 48px;
+    }
+
+    .game-area {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .balloon {
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.2s;
+      animation: float-up 12s linear infinite;
+    }
+
+    .balloon:hover {
+      transform: scale(1.1);
+    }
+
+    @keyframes float-up {
+      0% {
+        top: 110%;
+        opacity: 1;
+      }
+      100% {
+        top: -30%;
+        opacity: 1;
+      }
+    }
+
+    .balloon-svg {
+      filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+    }
+
+    .balloon-word {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 44px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+
+    .button-area {
+      padding: 20px;
+      text-align: center;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .next-button {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      color: #333;
+      border: none;
+      padding: 15px 50px;
+      font-size: 24px;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+      transition: transform 0.2s;
+    }
+
+    .next-button:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+
+    .next-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: bold;
+      padding: 30px 60px;
+      border-radius: 20px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .feedback.show {
+      opacity: 1;
+    }
+
+    .feedback.correct {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .feedback.incorrect {
+      background: #FF9800;
+      color: white;
+    }
+
+    .celebration {
+      position: fixed;
+      pointer-events: none;
+      z-index: 99;
+      animation: celebrate 1s ease-out;
+    }
+
+    @keyframes celebrate {
+      0% {
+        transform: scale(0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(2) rotate(360deg);
+        opacity: 0;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <!-- ⭐ LOGO — added here -->
+  <img src="logo.png" class="page-logo" alt="Logo">
+  <div class="game-container">
+   <div class="header">
+    <h1 class="title" id="gameTitle">Pop the Correct Balloon 🎈🐝</h1>
+   </div>
+   <div class="bee-score-row">
+    <div class="bee-mascot">
+     <svg viewbox="0 0 100 100"><ellipse cx="50" cy="55" rx="25" ry="30" fill="#FFD700" /> <rect x="35" y="45" width="30" height="6" fill="#333" /> <rect x="35" y="60" width="30" height="6" fill="#333" /> <ellipse cx="50" cy="35" rx="20" ry="22" fill="#FFD700" /> <circle cx="43" cy="32" r="4" fill="#333" /> <circle cx="57" cy="32" r="4" fill="#333" /> <path d="M 43 40 Q 50 43 57 40" stroke="#333" stroke-width="2" fill="none" /> <ellipse cx="25" cy="45" rx="15" ry="8" fill="rgba(255,255,255,0.6)" transform="rotate(-20 25 45)" /> <ellipse cx="75" cy="45" rx="15" ry="8" fill="rgba(255,255,255,0.6)" transform="rotate(20 75 45)" /> <path d="M 45 28 L 40 15 L 42 15" stroke="#333" stroke-width="2" fill="none" /> <path d="M 55 28 L 60 15 L 58 15" stroke="#333" stroke-width="2" fill="none" />
+     </svg>
+    </div>
+    <div class="score-area">
+     Score: <span id="scoreValue">0</span>
+    </div>
+   </div>
+   <div class="instruction-area"><span class="instruction-text" id="instructionText">Find and pop the balloon with:</span>
+    <div class="target-image" id="targetImage"></div>
+   </div>
+   <div class="game-area" id="gameArea"></div>
+   <div class="button-area"><button class="next-button" id="nextButton">Next Word 🐝</button>
+   </div>
+   <div class="feedback" id="feedback"></div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: "Pop the Correct Balloon 🎈🐝",
+      instruction_text: "Find and pop the balloon with:",
+      correct_feedback: "Great job! 🎉",
+      try_again_text: "Try again! 🐝",
+      next_button_text: "Next Word 🐝",
+      primary_color: "#FFD700",
+      secondary_color: "#87CEEB",
+      text_color: "#333333",
+      button_color: "#FFA500",
+      accent_color: "#4CAF50",
+      font_family: "Comic Sans MS",
+      font_size: 16
+    };
+
+    const words = [
+      { word: 'cat', emoji: '🐱' },
+      { word: 'dog', emoji: '🐕' },
+      { word: 'sun', emoji: '☀️' },
+      { word: 'map', emoji: '🗺️' },
+      { word: 'bag', emoji: '🎒' },
+      { word: 'pen', emoji: '🖊️' },
+      { word: 'fan', emoji: '🪭' },
+      { word: 'cup', emoji: '☕' },
+      { word: 'bed', emoji: '🛏️' },
+      { word: 'hat', emoji: '🎩' },
+      { word: 'pig', emoji: '🐷' },
+      { word: 'fox', emoji: '🦊' },
+      { word: 'red', emoji: '🔴' },
+      { word: 'top', emoji: '🔝' },
+      { word: 'box', emoji: '📦' },
+      { word: 'run', emoji: '🏃' },
+      { word: 'lip', emoji: '👄' },
+      { word: 'cap', emoji: '🧢' },
+      { word: 'jam', emoji: '🍓' },
+      { word: 'web', emoji: '🕸️' }
+    ];
+
+    let currentWordIndex = 0;
+    let score = 0;
+    let balloons = [];
+    let isAnswered = false;
+
+    const balloonColors = ['#FF6B9D', '#4ECDC4', '#FFE66D', '#A8E6CF', '#FF8B94', '#C7CEEA'];
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function createBalloonSVG(color) {
+      return `
+        <svg class="balloon-svg" width="160" height="200" viewBox="0 0 160 200">
+          <ellipse cx="80" cy="85" rx="60" ry="70" fill="${color}" stroke="#333" stroke-width="2"/>
+          <path d="M 80 155 Q 80 170 80 185" stroke="#333" stroke-width="2" fill="none"/>
+          <polygon points="75,185 80,195 85,185" fill="#333"/>
+          <ellipse cx="60" cy="65" rx="16" ry="24" fill="rgba(255,255,255,0.4)"/>
+        </svg>
+      `;
+    }
+
+    function createBalloon(word, isCorrect, index) {
+      const balloon = document.createElement('div');
+      balloon.className = 'balloon';
+      const color = balloonColors[index % balloonColors.length];
+      balloon.innerHTML = createBalloonSVG(color);
+      
+      const wordLabel = document.createElement('div');
+      wordLabel.className = 'balloon-word';
+      wordLabel.textContent = word;
+      balloon.appendChild(wordLabel);
+
+      const leftPosition = 5 + (Math.random() * 80);
+      balloon.style.left = `${leftPosition}%`;
+      balloon.style.animationDelay = `0s`;
+      balloon.style.animationDuration = `${10 + Math.random() * 4}s`;
+
+      balloon.addEventListener('click', () => handleBalloonClick(balloon, isCorrect));
+
+      return balloon;
+    }
+
+    function handleBalloonClick(balloon, isCorrect) {
+      if (isAnswered) return;
+
+      const feedback = document.getElementById('feedback');
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+
+      if (isCorrect) {
+        isAnswered = true;
+        score += 10;
+        document.getElementById('scoreValue').textContent = score;
+        
+        balloon.style.animation = 'none';
+        balloon.style.transition = 'transform 0.3s, opacity 0.3s';
+        balloon.style.transform = 'scale(1.5)';
+        balloon.style.opacity = '0';
+
+        createCelebration(balloon.offsetLeft + 60, balloon.offsetTop + 80);
+
+        feedback.textContent = config.correct_feedback || defaultConfig.correct_feedback;
+        feedback.className = 'feedback correct show';
+        feedback.style.background = config.accent_color || defaultConfig.accent_color;
+
+        setTimeout(() => {
+          feedback.classList.remove('show');
+          balloon.remove();
+        }, 1000);
+
+        document.getElementById('nextButton').disabled = false;
+      } else {
+        const originalAnimation = balloon.style.animation;
+        balloon.style.animation = 'none';
+        balloon.style.transform = 'translateX(20px)';
+        setTimeout(() => {
+          balloon.style.transform = 'translateX(-20px)';
+          setTimeout(() => {
+            balloon.style.transform = 'translateX(0)';
+            balloon.style.animation = originalAnimation;
+          }, 100);
+        }, 100);
+
+        feedback.textContent = config.try_again_text || defaultConfig.try_again_text;
+        feedback.className = 'feedback incorrect show';
+        feedback.style.background = config.button_color || defaultConfig.button_color;
+
+        setTimeout(() => {
+          feedback.classList.remove('show');
+        }, 1000);
+      }
+    }
+
+    function createCelebration(x, y) {
+      const symbols = ['⭐', '✨', '🌟', '💫', '🍯', '🐝'];
+      for (let i = 0; i < 6; i++) {
+        const celebration = document.createElement('div');
+        celebration.className = 'celebration';
+        celebration.textContent = symbols[i % symbols.length];
+        celebration.style.left = `${x + (Math.random() - 0.5) * 100}px`;
+        celebration.style.top = `${y + (Math.random() - 0.5) * 100}px`;
+        celebration.style.fontSize = '32px';
+        document.body.appendChild(celebration);
+
+        setTimeout(() => celebration.remove(), 1000);
+      }
+    }
+
+    function startRound() {
+      isAnswered = false;
+      document.getElementById('nextButton').disabled = true;
+
+      const gameArea = document.getElementById('gameArea');
+      gameArea.innerHTML = '';
+
+      const currentWord = words[currentWordIndex];
+      const targetImage = document.getElementById('targetImage');
+      targetImage.textContent = currentWord.emoji;
+
+      let availableWords = shuffleArray([...words]);
+      availableWords = availableWords.filter(w => w.word !== currentWord.word).slice(0, 5);
+      availableWords.push(currentWord);
+      availableWords = shuffleArray(availableWords);
+
+      balloons = [];
+      availableWords.forEach((wordObj, index) => {
+        const balloon = createBalloon(wordObj.word, wordObj.word === currentWord.word, index);
+        gameArea.appendChild(balloon);
+        balloons.push(balloon);
+      });
+    }
+
+    function nextWord() {
+      currentWordIndex = (currentWordIndex + 1) % words.length;
+      startRound();
+    }
+
+    async function onConfigChange(config) {
+      document.getElementById('gameTitle').textContent = config.game_title || defaultConfig.game_title;
+      document.getElementById('instructionText').textContent = config.instruction_text || defaultConfig.instruction_text;
+      document.getElementById('nextButton').textContent = config.next_button_text || defaultConfig.next_button_text;
+
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Comic Sans MS, Chalkboard SE, Comic Neue, cursive, sans-serif';
+
+      document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.querySelector('.title').style.fontSize = `${baseSize * 2}px`;
+      document.querySelector('.instruction-text').style.fontSize = `${baseSize * 1.5}px`;
+      document.querySelector('.next-button').style.fontSize = `${baseSize * 1.5}px`;
+      document.querySelector('.score-area').style.fontSize = `${baseSize * 1.25}px`;
+
+      document.querySelector('.header').style.background = `linear-gradient(135deg, ${config.primary_color || defaultConfig.primary_color} 0%, ${config.button_color || defaultConfig.button_color} 100%)`;
+      document.querySelector('.next-button').style.background = `linear-gradient(135deg, ${config.primary_color || defaultConfig.primary_color} 0%, ${config.button_color || defaultConfig.button_color} 100%)`;
+      document.querySelector('.game-container').style.background = `linear-gradient(to bottom, ${config.secondary_color || defaultConfig.secondary_color} 0%, #E0F6FF 100%)`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_color || defaultConfig.secondary_color,
+              set: (value) => {
+                config.secondary_color = value;
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.button_color || defaultConfig.button_color,
+              set: (value) => {
+                config.button_color = value;
+                window.elementSdk.setConfig({ button_color: value });
+              }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                config.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['instruction_text', config.instruction_text || defaultConfig.instruction_text],
+          ['correct_feedback', config.correct_feedback || defaultConfig.correct_feedback],
+          ['try_again_text', config.try_again_text || defaultConfig.try_again_text],
+          ['next_button_text', config.next_button_text || defaultConfig.next_button_text]
+        ])
+      });
+    }
+
+    document.getElementById('nextButton').addEventListener('click', nextWord);
+
+    startRound();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a664225f5b38e31',t:'MTc2NDQ2Mjg1OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
